@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <!-- 2026 Jan. Jack - UI redesign by Gemini | Render fund performance ratio -->
+    <!-- 2026 Apr. Jack - 多加野村鴻運 | Render fund performance ratio -->
+    <!-- 2024 Nov. Jack - Render fund performance ratio | backend:fundPerfRatioFetch.php -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>基金績效比較</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #3182ce;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #2d3748;
+        }
+
+        body {
+            font-family: -apple-system, system-ui, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 8px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            background: var(--card-bg);
+            padding: 12px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            width: 100%;
+            max-width: 600px;
+            box-sizing: border-box;
+        }
+
+        h3 {
+            margin: 0 0 10px 0;
+            text-align: center;
+            font-size: 1.2em;
+            color: #1a365d;
+        }
+
+        #dateForm {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .full-width { grid-column: span 2; }
+
+        label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #718096;
+        }
+
+        input {
+            padding: 7px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            width: 100%;
+            box-sizing: border-box;
+            background: #fff;
+            -webkit-appearance: none;
+        }
+
+        button {
+            grid-column: span 2;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 2px;
+        }
+
+        button:active { opacity: 0.8; }
+
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+            height: 320px;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h3>Fund Performance Comparison</h3>    
+    <form id="dateForm">
+        <div class="form-group">
+            <label>起始日期</label>
+            <input type="date" id="start_date" name="start_date">
+        </div>
+        <div class="form-group">
+            <label>結束日期</label>
+            <input type="date" id="end_date" name="end_date">
+        </div>
+        <div class="form-group full-width">
+            <label>取樣頻率 (天)</label>
+            <input type="number" id="step" name="step" value="10" onclick="this.value=''">
+        </div>
+        <button type="submit">執行比較</button>
+    </form>
+
+    <div class="chart-wrapper">
+        <canvas id="myChart"></canvas>
+    </div>
+</div>
+
+<script>
+    let myChart;
+    const today = new Date();
+    document.getElementById('start_date').value = `${today.getFullYear()}-01-01`;
+    document.getElementById('end_date').value = today.toISOString().split('T')[0];
+
+    document.getElementById('dateForm').addEventListener('submit', function(event) {
+        event.preventDefault();
+        fetch('fundPerfRatioFetch.php', { method: 'POST', body: new FormData(this) })
+        .then(res => res.json())
+        .then(data => drawChart(data));
+    });
+
+    function drawChart(data) {
+        const ctx = document.getElementById('myChart').getContext('2d');
+        if (myChart) myChart.destroy();
+
+        // 設定：空心圓點
+        const pointStyle = {
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            pointBackgroundColor: '#fff', 
+            pointBorderWidth: 2,
+            borderWidth: 2,
+            tension: 0.2
+        };
+
+        /* 實心小圓點
+        const pointStyle = {
+          pointRadius: 3, 
+          pointHoverRadius: 5,
+          pointBackgroundColor: (ctx) => ctx.dataset.borderColor,
+          pointBorderColor: '#fff',
+          pointBorderWidth: 1,
+          borderWidth: 2,
+          tension: 0.2
+        }; */
+
+        myChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.dates,
+                datasets: [
+                    { label: '元大五十', data: data.ratioA, borderColor: '#666666', ...pointStyle },
+                    { label: '安聯台科', data: data.ratioB, borderColor: '#4bc0c0', ...pointStyle },
+                    { label: '統一奔騰', data: data.ratioC, borderColor: '#ff6384', ...pointStyle },
+                    { label: '統一黑馬', data: data.ratioD, borderColor: '#8bc34a', ...pointStyle },
+                    { label: '野村優質', data: data.ratioE, borderColor: '#ff9f40', ...pointStyle },
+                    { label: '野村鴻運', data: data.ratioF, borderColor: '#317aad', ...pointStyle },
+                    { label: '野村高科', data: data.ratioG, borderColor: '#ba55d3', ...pointStyle }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                // --- 關鍵修改：只顯示點選到的產品 ---
+                interaction: {
+                    mode: 'nearest', // 找最近的點
+                    intersect: true  // 必須精準碰到點或線
+                },
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { 
+                            boxWidth: 10, 
+                            font: { size: 12 },
+                            padding: 10,
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        // 提示框也只顯示該產品
+                        itemSort: null
+                    }
+                },
+                scales: {
+                    y: { 
+                        ticks: { font: { size: 10 }, callback: v => v + '%' },
+                        grid: { color: '#f1f5f9' }
+                    },
+                    x: { 
+                        ticks: { font: { size: 10 }, maxRotation: 45, autoSkip: true, maxTicksLimit: 6 } 
+                    }
+                }
+            }
+        });
+    }
+</script>
+</body>
+</html>

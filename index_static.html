@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- Jack 2024, Jan - Get everyday fund value -->
+<html>
+<head>
+  <meta charset="utf-8" />
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="favicon.png" />
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.11.3/css/jquery.dataTables.min.css">
+  <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+  <script src="https://cdn.datatables.net/1.11.3/js/jquery.dataTables.min.js"></script>
+  <title>奔向月球</title>
+  <script>
+  $(document).ready(
+  function() {
+    var currentTime = new Date();
+    var currentHour = currentTime.getHours();
+    var currentMinu = currentTime.getMinutes().toString().padStart(2, '0');
+    var currentHM   = currentHour.toString() + currentMinu.toString();
+    var defaultOrderColumn = 2;  // Sorting by update time
+
+    console.log(currentHM);
+    if ( currentHM >= 1500 )     // After 3:00 pm sorting by ratio
+      defaultOrderColumn = 1;
+  
+    $('#example').DataTable({ "paging": false, "info": false, "searching": false,
+      "order": [ [defaultOrderColumn, 'desc'] ]
+    });
+  });
+  </script>
+  <style>
+    td {text-align: center;}
+    table#example { margin-top: 0%; font-size: 2em; font-weight: bolder; width: 90%; }  /* for iPhone width */
+    @media only screen and (min-width: 1200px) { table#example { width: 45%; } }        /* for PC desktop width */
+  </style>
+</head>
+<body>
+  <h1 title="更新時間" style="text-align: center; cursor: pointer;" onclick="location.reload();">  
+    2026-06-29 16:30  </h1>
+  <table id="example" class="display cell-border">
+  <thead><tr><th>ID</th><th>%</th><th>VAL</th></tr></thead>
+  <tbody>
+<tr><td>0050</td><td style='color:red;'>1.31</td><td>20260629 | 104.45</td></tr><tr><td>安聯台科*</td><td>-6.44</td><td>20260626 | 807.82</td></tr><tr><td>統一奔騰*</td><td style='color:red;'>0.09</td><td>20260629 | 754.62</td></tr><tr><td>統一黑馬</td><td style='color:red;'>0.37</td><td>20260629 | 646.06</td></tr><tr><td>野村優質</td><td>-5.41</td><td>20260626 | 426.84</td></tr><tr><td>野村鴻運</td><td>-5.61</td><td>20260626 | 268.05</td></tr><tr><td>野村高科</td><td>-4.96</td><td>20260626 | 116.2</td></tr>  </tbody></table>
+  <h2 style="text-align: center;">
+  <a style="text-decoration: none;" href="dca/" target="_blank">$</a> |
+  <a style="text-decoration: none;" href="dca/fundPerfChartRender.html" target="_blank">%</a> |
+  <a style="text-decoration: none;" href="dca/renderMA1020_chart.php?pid=acdd04&mo=3&th=3" target="_blank">#</a>
+  </h2>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v833ccba57c9e4d2798f2e76cebdd09a11778172276447" integrity="sha512-57MDmcccJXYtNnH+ZiBwzC4jb2rvgVCEokYN+L/nLlmO8rfYT/gIpW2A569iJ/3b+0UEasghjuZH/ma3wIs/EQ==" data-cf-beacon='{"version":"2024.11.0","token":"7de3461df7a2435db1abc0fecc0da8f2","r":1,"server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>

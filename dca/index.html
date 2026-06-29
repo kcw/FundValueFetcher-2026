@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <!-- Jack Ke, 2026/01 ; UI redesign by Gemini -->
+  <!-- Jack Ke, 2024/01 ; Dollar-cost Average Calculator -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>定期定額估算 (DCA)</title>
+  <link rel="stylesheet" href="https://code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary-color: #2563eb;
+      --bg-color: #f1f5f9;
+      --card-bg: #ffffff;
+      --border-color: #e2e8f0;
+      --text-main: #1e293b;
+      --positive-red: #ef4444; 
+      --negative-green: #22c55e;
+    }
+    
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: var(--bg-color);
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 15px;
+    }
+    .main-wrapper {
+      display: flex;
+      flex-direction: row;
+      width: 100%;
+      max-width: 950px;
+      background: var(--card-bg);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      align-items: stretch;
+    }
+    .input-section {
+      flex: 1.1; 
+      padding: 30px 35px;
+      background-color: #fff;
+      border-right: 1px solid var(--border-color);
+    }
+    .result-section {
+      flex: 0.9;
+      padding: 30px 35px;
+      background-color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+    }
+    h2 {
+      font-size: 1.25rem;
+      margin: 0 0 20px 0;
+      color: var(--text-main);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    h2::before {
+      content: '';
+      width: 4px;
+      height: 20px;
+      background: var(--primary-color);
+      border-radius: 10px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 16px;
+    }
+    .full-row {
+      grid-column: span 2;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+    label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+    input, select {
+      padding: 11px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: all 0.2s;
+      background: #fff;
+      color: var(--text-main);
+      width: 100%;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+    input[type="submit"] {
+      grid-column: span 2;
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      padding: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 10px;
+      border-radius: 8px;
+      font-size: 1.05rem;
+    }
+    input[type="submit"]:hover { background: #1d4ed8; transform: translateY(-1px); }
+    
+    .res-card {
+      background: white;
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border-color);
+    }
+    .res-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .res-row:last-child { border-bottom: none; }
+    .res-label { font-size: 0.9rem; color: #64748b; }
+    .res-val { font-size: 1.05rem; font-weight: 700; color: var(--text-main); }
+    .val-positive { color: var(--positive-red) !important; }
+    .val-negative { color: var(--negative-green) !important; }
+    .ratio-badge { padding: 4px 12px; border-radius: 6px; font-size: 1.1rem; font-weight: 700; }
+    .badge-positive { background: #fee2e2; color: var(--positive-red); }
+    .badge-negative { background: #dcfce7; color: var(--negative-green); }
+
+    /* --- 針對 iOS / 手機版的精確調整 --- */
+    @media (max-width: 850px) {
+      body { padding: 10px; }
+      .main-wrapper { flex-direction: column; }
+      .input-section { 
+        border-right: none; 
+        border-bottom: 1px solid var(--border-color); 
+        padding: 20px 15px; /* 稍微縮小內距，挪出空間給並排欄位 */
+      }
+      .result-section { padding: 25px 20px; }
+      
+      /* 關鍵：手機版依然保持兩欄，但縮小間隙 */
+      .form-grid { 
+        grid-template-columns: 1fr 1fr; 
+        gap: 10px 10px; 
+      }
+      .full-row, input[type="submit"] { 
+        grid-column: span 2; 
+      }
+      /* 防止標籤文字過長導致折行太醜 */
+      label { font-size: 0.85rem; }
+      input { padding: 10px 8px; font-size: 0.95rem; }
+    }
+  </style>
+  <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+  <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+  <script>
+    $(function() {
+      $('form').submit(function(e) {
+        e.preventDefault();
+        var formData = $(this).serialize();
+        $.post('dca2.php', formData, function(rep) {
+          var isPositive = rep.ratio >= 0;
+          var colorClass = isPositive ? 'val-positive' : 'val-negative';
+          var badgeClass = isPositive ? 'badge-positive' : 'badge-negative';
+
+          var output = `
+            <div class="res-card">
+              <div class="res-label" style="margin-bottom:4px;">投資產品</div>
+              <div class="res-val" style="color:var(--primary-color); font-size:1.15rem;">${rep.productID}</div>
+            </div>
+            <div class="res-card">
+              <div class="res-row">
+                <span class="res-label">報酬率 Ratio</span>
+                <span class="ratio-badge ${badgeClass}">${isPositive ? '+' : ''}${rep.ratio}%</span>
+              </div>
+              <div class="res-row">
+                <span class="res-label">報酬額 Profit</span>
+                <span class="res-val ${colorClass}">$${Math.round(rep.profit).toLocaleString()}</span>
+              </div>
+            </div>
+            <div class="res-card">
+              <div class="res-row">
+                <span class="res-label">投資本金</span>
+                <span class="res-val">$${rep.base.toLocaleString()}</span>
+              </div>
+              <div class="res-row">
+                <span class="res-label">期末總資產</span>
+                <span class="res-val">$${Math.round(rep.income).toLocaleString()}</span>
+              </div>
+              <div class="res-row">
+                <span class="res-label">累積單位</span>
+                <span class="res-val" style="font-weight: 400; font-size: 0.95rem;">${rep.totalUnits}</span>
+              </div>
+            </div>
+          `;
+          $('#rtnData').html(output);
+        }, 'json');
+      });
+    });
+  </script>
+</head>
+<body>
+<div class="main-wrapper">
+  <div class="input-section">
+    <h2>定期定額(DCA)估算</h2>
+    <form action="dca2.php" method="post">
+      <div class="form-grid">
+        <div class="form-group full-row">
+          <label>基金產品 (PID)</label>
+          <select name="productID">
+            <option value="acdd04">安聯台科_acdd04</option>
+            <option value="acdd01">安聯大壩_acdd01</option>
+            <option value="acps10">統一奔騰_acps10</option>
+            <option value="acps02">統一黑馬_acps02</option>
+            <option value="acic01">野村優質_acic01</option>
+            <option value="ac0001">野村鴻運_ac0001</option>
+            <option value="ackh19">野村高科_ackh19</option>
+            <option value="0050">元大卓越_0050</option>
+            <option value="0056">元大高息_0056</option>
+            <option value="SPY">標普500_SPY</option>
+            <option value="QQQ">納斯達克_QQQ</option>
+          </select>
+        </div>
+        
+        <div class="form-group">
+          <label>每月投資金額 $</label>
+          <input type="text" name="periodInvest" value="10000" required autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>每月扣款日</label>
+          <input type="text" name="periodDate" value="5" required autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <label>起始日期 (SDate)</label>
+          <input type="tel" name="startDate" placeholder="YYYYMMDD" required autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>結束日期 (EDate)</label>
+          <input type="tel" name="endDate" placeholder="YYYYMMDD" required autocomplete="off">
+        </div>
+
+        <div class="form-group full-row">
+          <label>預計買回日期 (BBack)</label>
+          <input type="tel" name="buyBackDate" placeholder="YYYYMMDD" required autocomplete="off">
+        </div>
+        
+        <input type="submit" value="估算績效">
+      </div>
+    </form>
+  </div>
+
+  <div class="result-section">
+    <h2>估算結果</h2>
+    <div id="rtnData">
+      <div style="height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#cbd5e1; text-align:center; min-height: 200px;">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:15px; opacity:0.6;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+        <p style="font-size: 0.95rem;">完成參數設定<br>點擊估算績算</p>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
